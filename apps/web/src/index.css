@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --color-asphalt: #1c1e22;
+  --color-signal: #ffc814;
+  --color-fuel: #2a6fd6;
+  --color-service: #e4672e;
+  --color-documents: #17a079;
+}
+
+body {
+  @apply bg-zinc-100 text-zinc-800 antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dashed lane marking under the top bar */
+.lane {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--color-signal) 0 28px, transparent 28px 46px);
+}
