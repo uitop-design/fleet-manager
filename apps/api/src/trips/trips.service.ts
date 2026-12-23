@@ -307,6 +307,10 @@ export class TripsService {
       orderBy: { startsAt: 'asc' },
     });
     if (!clash) return;
+    if (clash.status === 'OUT' && clash.endsAt <= start) {
+      const who = clash.vehicleId === trip.vehicleId ? vehicle.plate : driver.name;
+      throw conflict('still_out', `${who} is late and has not come back yet`);
+    }
     const period = `${fromDbTime(clash.startsAt)} – ${fromDbTime(clash.endsAt)}`.replaceAll(
       'T',
       ' ',
