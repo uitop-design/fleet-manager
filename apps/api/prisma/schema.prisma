@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Money is integer euro cents, fuel integer millilitres, distances whole kilometres.
+/// Trip times are wall-clock timestamps without a time zone.
+
+enum VehicleType {
+  CAR
+  VAN
+  TRUCK
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  HYBRID
+}
+
+enum VehicleStatus {
+  ACTIVE
+  IN_SERVICE
+  RETIRED
+}
+
+enum TripStatus {
+  BOOKED
+  OUT
+  RETURNED
+  CANCELLED
+}
+
+enum DocumentKind {
+  INSURANCE
+  INSPECTION
+}
+
+enum ReadingSource {
+  INITIAL
+  CHECK_OUT
+  RETURN
+  FUEL
+  SERVICE
+}
+
+model Vehicle {
+  id         String            @id @default(cuid())
+  plate      String            @unique
+  make       String
+  model      String
+  year       Int
+  type       VehicleType
+  fuel       FuelType
+  tankLitres Int
+  status     VehicleStatus     @default(ACTIVE)
+  /// Highest reading in OdometerReading, kept here for listing.
+  odometer   Int
+  createdAt  DateTime          @default(now())
+  readings   OdometerReading[]
+  trips      Trip[]
+  fuelings   Fueling[]
+  plans      ServicePlan[]
+  services   ServiceRecord[]
+  documents  VehicleDocument[]
+}
+
+model Driver {
+  id            String    @id @default(cuid())
+  name          String
+  department    String
+  email         String    @unique
+  phone         String
+  licenceNumber String    @unique
+  licenceUntil  DateTime  @db.Date
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  trips         Trip[]
+  fuelings      Fueling[]
+}
+
+/// Every mileage the system has seen, whatever screen it came from.
+model OdometerReading {
+  id        String         @id @default(cuid())
+  vehicleId String
+  vehicle   Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  date      DateTime       @db.Date
+  value     Int
+  source    ReadingSource
+  tripId    String?
+  trip      Trip?          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  fuelingId String?        @unique
+  fueling   Fueling?       @relation(fields: [fuelingId], references: [id], onDelete: Cascade)
+  serviceId String?        @unique
+  service   ServiceRecord? @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, source])
+  @@index([vehicleId, date])
+}
+
+/// A booking that turns into a trip log entry. The migration adds exclusion constraints, so
+/// neither a vehicle nor a driver can have two overlapping bookings.
+model Trip {
+  id            String            @id @default(cuid())
+  vehicleId     String
+  vehicle       Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  driverId      String
+  driver        Driver            @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  purpose       String
+  destination   String
+  status        TripStatus        @default(BOOKED)
+  startsAt      DateTime          @db.Timestamp(0)
+  endsAt        DateTime          @db.Timestamp(0)
+  checkedOutAt  DateTime?         @db.Timestamp(0)
+  returnedAt    DateTime?         @db.Timestamp(0)
+  startOdometer Int?
+  endOdometer   Int?
+  note          String            @default("")
+  readings      OdometerReading[]
+
+  @@index([vehicleId, startsAt])
+  @@index([driverId, startsAt])
+  @@index([status, startsAt])
+}
+
+model Fueling {
+  id          String           @id @default(cuid())
+  vehicleId   String
+  vehicle     Vehicle          @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driverId    String?
+  driver      Driver?          @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  date        DateTime         @db.Date
+  odometer    Int
+  millilitres Int
+  cost        Int
+  /// Filled to the brim. Consumption is only measured between full tanks.
+  full        Boolean
+  station     String
+  reading     OdometerReading?
+
+  @@index([vehicleId, odometer])
+  @@index([date])
+}
+
+model ServicePlan {
+  id             String          @id @default(cuid())
+  vehicleId      String
+  vehicle        Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  name           String
+  intervalKm     Int?
+  intervalMonths Int?
+  /// Starting point until the first service record completes the plan.
+  lastDate       DateTime        @db.Date
+  lastOdometer   Int
+  records        ServiceRecord[]
+
+  @@unique([vehicleId, name])
+}
+
+model ServiceRecord {
+  id          String           @id @default(cuid())
+  vehicleId   String
+  vehicle     Vehicle          @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  date        DateTime         @db.Date
+  odometer    Int
+  workshop    String
+  description String
+  cost        Int
+  plans       ServicePlan[]
+  reading     OdometerReading?
+
+  @@index([vehicleId, date])
+  @@index([date])
+}
+
+model VehicleDocument {
+  id         String       @id @default(cuid())
+  vehicleId  String
+  vehicle    Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  kind       DocumentKind
+  issuedOn   DateTime     @db.Date
+  validUntil DateTime     @db.Date
+  provider   String
+  cost       Int
+
+  @@index([vehicleId, kind, validUntil])
+  @@index([issuedOn])
+}
