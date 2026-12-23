@@ -5,6 +5,8 @@ import { FuelPage } from './pages/FuelPage';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { TripsPage } from './pages/TripsPage';
+import { VehiclePage } from './pages/VehiclePage';
+import { VehiclesPage } from './pages/VehiclesPage';
 
 export function App() {
   return (
@@ -13,6 +15,8 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
           <Route path="trips" element={<TripsPage />} />
+          <Route path="vehicles" element={<VehiclesPage />} />
+          <Route path="vehicles/:id" element={<VehiclePage />} />
           <Route path="fuel" element={<FuelPage />} />
           <Route path="maintenance" element={<MaintenancePage />} />
           <Route path="*" element={<NotFoundPage />} />
