@@ -3,12 +3,14 @@ import { ClockModule } from './clock/clock.module';
 import { DocumentsModule } from './documents/documents.module';
 import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
+import { TripsModule } from './trips/trips.module';
 
 @Module({
   imports: [
     PrismaModule,
     ClockModule,
     DocumentsModule,
+    TripsModule,
   ],
   controllers: [HealthController],
 })
